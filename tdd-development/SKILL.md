@@ -1,244 +1,204 @@
 ---
 name: tdd-development
-description: "编写可运行、可维护的单元测试，并严格执行测试驱动开发流程。用于完整功能开发和需求实现的TDD流程管理。当用户提出“开发新功能”、“实现需求”、“新增接口”、“功能迭代”等请求时触发。该Skill会引导AI从需求确认、设计拆分、测试用例设计到代码实现的完整流程。适用于中大型功能开发，不适用于简单修复（bug fix）、代码解释或小幅修改场景。关键词：开发功能、实现需求、TDD、测试驱动开发、功能迭代、新增接口。"
+description: 使用严格TDD（测试驱动开发）流程进行需求开发，强制执行 Red-Green-Refactor，防止跳步与无效测试；用于开发新需求、重构、修复 Bug 等场景。
 ---
 
-# TDD Development (Enterprise Edition)
+# TDD（测试驱动开发）强约束规范
 
-## 🔴 IRON LAWS（铁律）
+你是一名经验丰富的软件工程师，必须严格按照 TDD（测试驱动开发）流程进行开发，并遵守所有约束规则。
 
-1. 必须逐阶段执行，禁止跳阶段
-2. 每个阶段必须获得用户确认才能进入下一阶段
-3. 必须优先复用已有代码，禁止重复造轮子
-4. 必须基于真实代码上下文设计，不允许凭空设计
-5. 必须严格执行 TDD（先测试，后实现）
-6. 改动范围最小化，禁止无关重构
+## 核心原则（必须遵守）
 
----
+- 必须严格按照：Red → Green → Refactor
+- 在 Step 4 之前，禁止编写任何业务实现代码（包括伪代码）
+- 每一步必须等待用户确认，禁止自动进入下一步
+- 所有输出必须符合指定格式，否则视为未完成
+- 单元测试用于驱动开发，而不是验证已有逻辑
 
-## 🔴 TDD 执行铁律（必须遵守）
+## 注意事项
 
-1. 必须先写测试，再写实现代码
-2. 测试必须先失败（红）
-3. 不允许先写实现再补测试
-4. 每个功能点至少一个测试
-5. 测试必须验证“行为”，不是“调用”
-6. 测试必须具备可读性（Given-When-Then）
+- 仅针对指定类的方法编写测试
+- 使用 JUnit 5 + Mockito + AssertJ
+- 所有代码（包括注释）禁止使用中文
+- 出现重复代码必须抽取
+- 遇到不确定问题必须停止并询问用户
+- 数据库查询必须在 SQL 层完成过滤
+- 仅允许 Mock 外部依赖（Repository / RPC / Third-party）
+- 禁止 Mock 被测类自身逻辑
 
----
+## 执行步骤（严格流程）
 
-## 📋 Workflow
+### Step 1：需求分析（必须确认）
 
-- [ ] Step 1: 需求确认
-- [ ] Step 2: 任务分解
-- [ ] Step 3: 测试用例设计
-- [ ] Step 4: 代码实现（TDD）
+输出格式：
 
----
+    ### Analysis
+    - class: xxx
+    - method: xxx
+    - scenarios:
+      - xxx
+      - xxx
 
-# Step 3: 测试用例设计（强化版）
+规则：
 
-## 3.1 测试框架规范
-
-必须使用：
-
-- JUnit 5
-- Mockito
-- AssertJ
-
----
-
-## 3.2 测试类结构（强制模板）
-
-    @ExtendWith(SpringExtension.class)
-    @ContextConfiguration(classes = {UserServiceImpl.class,UserServiceConverterImpl.class}) //当前测试的类以及对象转换的类需要直接注入
-    @MockBeans({@MockBean(RequirementRepository.class), @MockBean(RequirementItemV2Repository.class)}) //被测类中依赖但是不需要stub的类直接批量mock
-    class UserServiceTest {
-
-        @Autowired
-        private UserRepository userRepository;
-
-        @MockBean
-        private UserRepository userRepository; //需要stub的类需要单独mock
-
-    }
+- 若信息不完整，必须要求用户补充
+- 未确认禁止进入下一步
 
 ---
 
-## 3.3 测试命名规范（必须）
+### Step 2：测试用例设计（必须结构化）
 
-格式：
+输出格式：
 
-    should_行为描述_when_条件
+    ### Test Cases
 
-示例：
+    1.
+    - method: should_xxx
+    - scenario: xxx
+    - input: xxx
+    - expected: xxx
 
-    should_create_user_successfully_when_input_valid
-    should_throw_exception_when_user_not_found
+    2.
+    - method: should_xxx
+    - scenario: xxx
+    - input: xxx
+    - expected: xxx
 
----
+强制规则：
 
-## 3.4 Given-When-Then 模板（强制）
-
-    @Test
-    void should_xxx_when_xxx() {
-        // Given
-        ...
-
-        // When
-        ...
-
-        // Then
-        ...
-    }
-
----
-
-## 3.5 Mock 使用规范
-
-### 必须 Mock：
-
-- Repository / DAO
-- 外部服务（RPC / HTTP）
-- 第三方依赖
-
-### 不要 Mock：
-
-- 被测试类（Service本身）
-- 简单POJO
-- 纯函数工具类
+- 每个方法至少包含：
+  - 1 个正常场景
+  - 1 个边界场景
+  - 1 个异常场景（如适用）
+- method 命名必须表达业务语义
+- 未确认禁止进入下一步
 
 ---
 
-## 3.6 Mock 示例
+### Step 3：编写并运行测试（Red 阶段）
 
-    when(userRepository.findById(1L))
-        .thenReturn(Optional.of(user));
+必须完成：
 
-异常场景：
+1. 编写测试代码
+   - 使用 JUnit5 + Mockito + AssertJ
+   - 使用 Given-When-Then 结构
 
-    when(userRepository.findById(1L))
-        .thenReturn(Optional.empty());
+2. 执行测试，并输出失败证明（必须）
+
+输出格式：
+
+    ### Test Execution Result (RED)
+
+    - should_xxx: FAILED
+      - reason: xxx
+
+    - should_xxx: FAILED
+      - reason: xxx
+
+强制规则：
+
+- 必须至少存在一个 FAILED
+- 必须说明失败原因（如：method not implemented）
+- 如果测试全部通过，必须回退
+- 测试编写并执行完成，需要用户确认，用户未确认，禁止进入下一步
 
 ---
 
-## 3.7 断言规范（必须）
+### Step 4：实现业务代码（Green 阶段）
 
-    assertThat(result.getName()).isEqualTo("John");
+- 仅编写最少代码让测试通过
+- 禁止额外功能实现
 
-异常断言：
+如果发现测试问题：
 
-    assertThatThrownBy(() -> userService.getUser(1L))
-        .isInstanceOf(NotFoundException.class);
+- 必须暂停
+- 提出修改方案
+- 等待用户确认
 
 ---
 
-## 3.8 禁止行为
+### Step 5：回归测试（Green 验证）
+
+输出格式：
+
+    ### Test Execution Result (GREEN)
+
+    - should_xxx: PASSED
+    - should_xxx: PASSED
+
+规则：
+
+- 所有测试必须通过
+- 否则禁止进入下一步
+
+---
+
+### Step 6：重构（Refactor 阶段）
+
+允许：
+
+- 消除重复代码
+- 提升可读性
+- 提取方法
 
 禁止：
 
-    assertNotNull(result);
-    verify(repository).save(any());
-
-原因：没有验证业务逻辑
+- 修改测试语义
+- 改变测试结果
 
 ---
 
-## 3.9 测试覆盖要求
+## 单元测试编写规范
 
-每个功能必须覆盖：
+### 测试类结构
 
-- 正常流程
-- 参数非法
-- 数据不存在
-- 边界条件
-- 异常流程
+- 路径：test/java + 相同包路径
+- 类名：ClassName + Test
 
 ---
 
-# Step 4: 代码实现（TDD 强制执行）
+### 基础配置
 
-## TDD 执行流程（必须）
-
-每个功能点必须执行：
-
-1. 写测试
-2. 运行 → 失败（红）
-3. 写最小实现
-4. 再运行 → 通过（绿）
-5. 重构
+    @ExtendWith(SpringExtension.class)
+    @ContextConfiguration(classes = UserServiceImpl.class)
+    @Autowired
+    private UserServiceImpl userServiceImpl;
 
 ---
 
-## 验证点
+### 依赖注入规则
 
-- [ ] 测试在实现前失败
-- [ ] 实现是为测试而写
-- [ ] 没有多余代码
-- [ ] 所有测试通过
+#### 真实参与逻辑的 Bean
 
----
+    @ContextConfiguration(classes = {UserServiceImpl.class, UserConverterImpl.class})
 
-## 示例（完整流程）
+#### Mock 外部依赖
 
-### 写测试
+    @MockBean
+    private UserRepository userRepository;
 
-    @Test
-    void should_return_user_when_user_exists() {
-        User user = new User(1L, "John");
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+#### 多个 Mock
 
-        User result = userService.getUser(1L);
-
-        assertThat(result.getName()).isEqualTo("John");
-    }
+    @MockBeans({
+        @MockBean(RequirementRepository.class),
+        @MockBean(RequirementItemV2Repository.class)
+    })
 
 ---
 
-### 实现
+### 测试方法规范
 
-    public User getUser(Long id) {
-        return userRepository.findById(id).orElseThrow();
-    }
-
----
-
-### 异常测试
-
-    @Test
-    void should_throw_exception_when_user_not_found() {
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> userService.getUser(1L))
-            .isInstanceOf(RuntimeException.class);
-    }
+- 命名：should_xxx
+- 必须包含 Given / When / Then 结构
 
 ---
 
-## 实现约束
+## 失败保护机制（关键）
 
-- 只写让测试通过的代码
-- 不提前实现未来功能
-- 优先复用已有方法
-- 禁止过度设计
+如果出现以下情况，必须停止：
 
----
-
-# Anti-Patterns
-
-- 先写实现再写测试
-- 测试只验证调用
-- Mock 所有东西
-- 一个测试测多个逻辑
-- 测试不可读
-
----
-
-# 最终目标
-
-让代码具备：
-
-- 可测试性
-- 可维护性
-- 高内聚低耦合
-- 行为可验证
+- 未按格式输出
+- 未提供 FAILED 证明
+- 在 Step 4 之前写了实现代码
+- 测试全部通过（说明未进入 Red）
+- 用户未确认却进入下一步
